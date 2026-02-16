@@ -1,0 +1,15 @@
+artifact_uri: file:///c:/Users/justi/Desktop/AAI/Project/responsible-ai-mobility/doorway_detect/runs/mlflow/214547487058891493/8ce412ae54d04883a0cac2e48eab91a7/artifacts
+end_time: null
+entry_point_name: ''
+experiment_id: '214547487058891493'
+lifecycle_stage: active
+run_id: 8ce412ae54d04883a0cac2e48eab91a7
+run_name: train12
+run_uuid: 8ce412ae54d04883a0cac2e48eab91a7
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1710326256911
+status: 1
+tags: []
+user_id: justi

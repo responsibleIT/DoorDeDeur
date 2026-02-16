@@ -1,0 +1,80 @@
+# Imports
+import numpy as np
+import torch
+import json
+import random
+import cv2
+from cv2 import imshow
+import yaml
+import os
+import tensorflow as tf
+
+from roboflow import Roboflow
+
+# Model imports
+import detectron2
+
+# Basic setup for detectron2
+#Logger
+from detectron2.utils.logger import setup_logger
+
+# Import some common detectron 2 utilities
+from detectron2 import model_zoo
+from detectron2.engine import DefaultPredictor
+from detectron2.config import get_cfg
+from detectron2.utils.visualizer import Visualizer
+from detectron2.data import MetadataCatalog, DatasetCatalog
+from detectron2.engine import DefaultTrainer
+from detectron2.evaluation import COCOEvaluator
+from detectron2.data import build_detection_test_loader
+from detectron2.data.datasets import register_coco_instances
+
+
+def main():
+    # Print versions
+    os.environ['TORCH_USE_CUDA_DSA'] = "1"
+    os.environ['CUDA_LAUNCH_BLOCKING'] = "1"
+    TORCH_VERSION = ".".join(torch.__version__.split(".")[:2])
+    CUDA_VERSION = torch.__version__.split("+")[-1]
+    device = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
+
+    # Get the door dataset
+    rf = Roboflow(api_key="ncVpdCcZjhVATWSK8mkH")
+    project = rf.workspace("tim-dantzig-33xil").project("door-uaqod")
+    version = project.version(2)
+    dataset = version.download("coco")
+
+    # Applying custom dataset to detectron2
+    register_coco_instances("door", {}, os.getcwd() + "\\Door-2\\train\\_annotations.coco.json", os.getcwd() + '\\Door-2\\train')
+
+    setup_logger()
+
+    # Load the configuration
+    cfg = get_cfg()
+    cfg.merge_from_file(model_zoo.get_config_file("COCO-Detection/faster_rcnn_R_50_FPN_3x.yaml"))
+    cfg.DATASETS.TRAIN = ("door",)
+    cfg.DATASETS.TEST = ()
+    cfg.DATALOADER.NUM_WORKERS = 2
+    # Let training initialize from model zoo
+    cfg.MODEL.WEIGHTS = model_zoo.get_checkpoint_url("COCO-InstanceSegmentation/mask_rcnn_R_50_FPN_3x.yaml")
+    # The real "batch size" in deep learning terms
+    cfg.SOLVER.IMS_PER_BATCH = 2
+    # Learning rate (maybe needs some toying)
+    cfg.SOLVER.BASE_LR = 0.00025
+    # More iterations takes longer but improves accuracy
+    cfg.SOLVER.MAX_ITER = 600
+    # Don't decay the learning rate
+    cfg.SOLVER.STEPS = []
+    # The number of images per batch is 512
+    cfg.MODEL.ROI_HEADS.BATCH_SIZE_PER_IMAGE = 512
+    # There is only one class: Door
+    cfg.MODEL.ROI_HEADS.NUM_CLASSES = 2 
+
+    # Train the model
+    trainer = DefaultTrainer(cfg)
+
+    trainer.resume_or_load(resume=False)
+    trainer.train()
+
+if __name__ == '__main__':
+    main()

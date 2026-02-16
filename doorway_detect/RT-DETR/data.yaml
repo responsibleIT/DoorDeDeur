@@ -1,0 +1,8 @@
+names:
+- door
+- handle
+- cabinet door
+- refrigerator door
+nc: 4
+train: ../DoorDetect-Dataset-master/train/images
+val: ../DoorDetect-Dataset-master/test/images
